@@ -101,7 +101,24 @@ PAGE = """
         <p class="message">{{ message }}</p>
     {% endfor %}
 
-    <h2>All Library Books</h2>
+    <h2>Search Library Books</h2>
+
+<form method="GET" action="/">
+    <input
+        type="text"
+        name="q"
+        placeholder="Search by title or author"
+        value="{{ q }}"
+    >
+    <button type="submit">Search</button>
+</form>
+
+<p>
+    <a href="/?available=1">View Available Books</a> |
+    <a href="/">View All Books</a>
+</p>
+
+<h2>Library Books</h2>
 
     <table>
         <tr>
@@ -142,14 +159,34 @@ PAGE = """
 
 
 # Home page - display books
+
 @app.route("/")
 def home():
+    q = request.args.get("q", "").strip()
+    available = request.args.get("available") == "1"
+
+    sql = "SELECT * FROM books WHERE 1=1"
+    params = []
+
+    if q:
+        sql += " AND (title LIKE ? OR author LIKE ?)"
+        params.extend(["%" + q + "%", "%" + q + "%"])
+
+    if available:
+        sql += " AND status='Available'"
+
+    sql += " ORDER BY id DESC"
+
     conn = get_db()
-    books = conn.execute("SELECT * FROM books ORDER BY id DESC").fetchall()
+    books = conn.execute(sql, params).fetchall()
     conn.close()
 
-    return render_template_string(PAGE, books=books)
-
+    return render_template_string(
+        PAGE,
+        books=books,
+        q=q,
+        available=available
+    )
 
 # Add book
 @app.route("/add", methods=["POST"])
