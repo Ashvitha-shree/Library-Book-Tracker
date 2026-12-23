@@ -88,6 +88,30 @@ PAGE = """
 <div class="container">
 
     <h1>Library Book Tracker</h1>
+    <h3>Library Dashboard</h3>
+
+<div style="
+    display:flex;
+    gap:20px;
+    margin:20px 0;
+">
+
+    <div style="background:#dbeafe;padding:20px;">
+        <h3>Total Books</h3>
+        <h2>{{ total }}</h2>
+    </div>
+
+    <div style="background:#dcfce7;padding:20px;">
+        <h3>Available Books</h3>
+        <h2>{{ available_count }}</h2>
+    </div>
+
+    <div style="background:#fee2e2;padding:20px;">
+        <h3>Issued Books</h3>
+        <h2>{{ issued_count }}</h2>
+    </div>
+
+</div>
     <h3>Add a New Book</h3>
 
     <form action="/add" method="POST">
@@ -160,10 +184,13 @@ PAGE = """
 
 # Home page - display books
 
+
 @app.route("/")
 def home():
     q = request.args.get("q", "").strip()
     available = request.args.get("available") == "1"
+
+    conn = get_db()
 
     sql = "SELECT * FROM books WHERE 1=1"
     params = []
@@ -177,15 +204,30 @@ def home():
 
     sql += " ORDER BY id DESC"
 
-    conn = get_db()
     books = conn.execute(sql, params).fetchall()
+
+    total = conn.execute(
+        "SELECT COUNT(*) FROM books"
+    ).fetchone()[0]
+
+    available_count = conn.execute(
+        "SELECT COUNT(*) FROM books WHERE status='Available'"
+    ).fetchone()[0]
+
+    issued_count = conn.execute(
+        "SELECT COUNT(*) FROM books WHERE status='Issued'"
+    ).fetchone()[0]
+
     conn.close()
 
     return render_template_string(
         PAGE,
         books=books,
         q=q,
-        available=available
+        available=available,
+        total=total,
+        available_count=available_count,
+        issued_count=issued_count
     )
 
 # Add book
